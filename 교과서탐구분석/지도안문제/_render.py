@@ -110,7 +110,7 @@ def boxed(doc, title, lines, fill='FFFFFF', size=9.3):
 
 
 def data_block(doc, d):
-    t = doc.add_table(rows=1, cols=1); borders(t, 6); fixed(t, [18.2])
+    t = doc.add_table(rows=1, cols=1); borders(t, 6); fixed(t, [18.2]); nosplit(t)
     c = t.cell(0, 0)
     p = c.paragraphs[0]
     runs(p, f"{d.get('label','')}  {d.get('title','')}", 9.5, True)
