@@ -8,8 +8,8 @@ from docx.oxml import OxmlElement
 
 F = '나눔바른고딕'
 FIG = '/tmp/claude-0/s/973001187587/scratchpad/jido/fig/'
-BLUE = RGBColor(0x1F, 0x3C, 0x88); RED = RGBColor(0xC0, 0x39, 0x2B); GRAY = RGBColor(0x55, 0x55, 0x55)
-ORG = RGBColor(0xD3, 0x54, 0x00); PUR = RGBColor(0x7B, 0x1F, 0xA2)
+BLUE = RGBColor(0, 0, 0); RED = RGBColor(0, 0, 0); GRAY = RGBColor(0x55, 0x55, 0x55)
+ORG = RGBColor(0, 0, 0); PUR = RGBColor(0, 0, 0)
 
 
 def shade(c, col):
@@ -48,7 +48,7 @@ def runs(p, text, size, bold=False, color=None, italic=False):
         if not part: continue
         r = p.add_run(part); r.font.size = Pt(size); r.italic = italic
         if part.startswith('<응시자'):
-            r.bold = True; r.font.color.rgb = ORG
+            r.bold = True; r.underline = True
         elif part.startswith('<자료'):
             r.bold = True; r.font.color.rgb = BLUE
         else:
@@ -84,7 +84,7 @@ def table(doc, rows, ws, size=8.5, head=True, center_cols=()):
             c = t.cell(i, j)
             hd = head and i == 0
             cell_text(c, v, size, bold=hd, align=WD_ALIGN_PARAGRAPH.CENTER if (hd or j in center_cols) else None)
-            if hd: shade(c, 'E8EEF7')
+            if hd: shade(c, 'EDEDED')
     fixed(t, ws); nosplit(t)
     return t
 
@@ -168,16 +168,16 @@ def problem(doc, x, first):
         doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
     # 머리 띠
     t = doc.add_table(rows=1, cols=2); borders(t, 8); fixed(t, [13.2, 5.0])
-    c0, c1 = t.cell(0, 0), t.cell(0, 1); shade(c0, '1F3C88'); shade(c1, 'FFF4E5')
-    p = c0.paragraphs[0]; r = p.add_run(f"주제 {x['no']}. {x['topic']}"); r.bold = True; r.font.size = Pt(12); r.font.color.rgb = RGBColor(255, 255, 255)
-    p = c0.add_paragraph(); r = p.add_run(f"{x['model']}  ({x.get('rank','')} 추천)"); r.font.size = Pt(9.5); r.font.color.rgb = RGBColor(0xDD, 0xE6, 0xF5)
+    c0, c1 = t.cell(0, 0), t.cell(0, 1); shade(c0, 'EDEDED'); shade(c1, 'FFFFFF')
+    p = c0.paragraphs[0]; r = p.add_run(f"주제 {x['no']}. {x['topic']}"); r.bold = True; r.font.size = Pt(12); r.font.color.rgb = RGBColor(0, 0, 0)
+    p = c0.add_paragraph(); r = p.add_run(f"{x['model']}  ({x.get('rank','')} 추천)"); r.font.size = Pt(9.5); r.font.color.rgb = GRAY
     p = c1.paragraphs[0]; p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r = p.add_run(f"{x['who']} 담당"); r.bold = True; r.font.size = Pt(12); r.font.color.rgb = ORG
     p = c1.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r = p.add_run(f"스터디 {x.get('date','')}"); r.font.size = Pt(9)
     para(doc, '', 4)
     para(doc, x['problem'], 10, bold=False, after=4)
-    boxed(doc, '<응시자 작성요령>', x['yoryeong'], 'FFFDF5')
+    boxed(doc, '<응시자 작성요령>', x['yoryeong'], 'FFFFFF')
     para(doc, '', 4)
     # 교수·학습 조건
     para(doc, '[교수·학습 조건]', 10.5, True, BLUE, after=2)
@@ -207,11 +207,11 @@ def problem(doc, x, first):
         table(doc, jd, ws, 8.5, center_cols=(0, 2))
     para(doc, '', 4)
     if x.get('silyeon'):
-        boxed(doc, '<수업 실연 조건>', x['silyeon'], 'F5F9FF', 9)
+        boxed(doc, '<수업 실연 조건>', x['silyeon'], 'FFFFFF', 9)
     # 풀이 포인트 (새 쪽)
     doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
     kp = x.get('keypoints', [])
-    boxed(doc, f"★ 풀이 포인트 — 주제 {x['no']} {x['who']} ({x['model']})  ※ 먼저 직접 작성한 뒤 확인", kp, 'F3FAF3', 9.2)
+    boxed(doc, f"★ 풀이 포인트 — 주제 {x['no']} {x['who']} ({x['model']})  ※ 먼저 직접 작성한 뒤 확인", kp, 'F5F5F5', 9.2)
 
 
 def build(items, out, cover):
