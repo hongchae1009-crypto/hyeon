@@ -7,6 +7,7 @@ from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 
 F = '나눔바른고딕'
+FIG = '/tmp/claude-0/s/973001187587/scratchpad/jido/fig/'
 BLUE = RGBColor(0x1F, 0x3C, 0x88); RED = RGBColor(0xC0, 0x39, 0x2B); GRAY = RGBColor(0x55, 0x55, 0x55)
 ORG = RGBColor(0xD3, 0x54, 0x00); PUR = RGBColor(0x7B, 0x1F, 0xA2)
 
@@ -138,9 +139,24 @@ def data_block(doc, d):
             fixed(it, ws)
             c.add_paragraph().paragraph_format.space_after = Pt(0)
             continue
+        s = ln.strip()
+        if s.startswith('IMG:') or s.startswith('IMGS:'):
+            specs = s.split(':', 1)[1].split('|')
+            if len(specs) == 1:
+                fn, w = specs[0].rsplit(':', 1)
+                p = c.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                p.add_run().add_picture(FIG + fn, width=Cm(min(float(w), 17.4)))
+            else:
+                it = c.add_table(rows=1, cols=len(specs))
+                for k, sp in enumerate(specs):
+                    fn, w = sp.rsplit(':', 1)
+                    pp = it.cell(0, k).paragraphs[0]; pp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                    pp.add_run().add_picture(FIG + fn, width=Cm(min(float(w), 17.4 / len(specs) - 0.2)))
+                fixed(it, [17.6 / len(specs)] * len(specs))
+            i += 1
+            continue
         p = c.add_paragraph()
         p.paragraph_format.space_before = Pt(1)
-        s = ln.strip()
         if re.match(r'^(학생|교사|S|T)\s*[A-Z가-힣0-9]*\s*:', s):
             p.paragraph_format.left_indent = Cm(0.3)
         runs(p, s, 8.8)
@@ -223,14 +239,21 @@ def build(items, out, cover):
 
 if __name__ == '__main__':
     src, out, cover = sys.argv[1], sys.argv[2], sys.argv[3]
-    nos = None
+    nos = None; sel = []
     if len(sys.argv) > 4:
         sel = sys.argv[4].split(',')
-        nos = set(int(a) for a in sel if a.isdigit())
+        nos = set(int(a) for a in sel if a.isdigit()) or {-1}
     items = []
     for f in sorted(glob.glob(src)):
         items += json.load(open(f))
     if nos: items = [x for x in items if x['no'] in nos or f"{x['no']}{x['who']}" in sel]
-    items.sort(key=lambda x: (x['no'], 0 if x['who'] == '서원' else 1))
+    if nos and len(sys.argv) > 5 and sys.argv[5] == 'keep':
+        order = {k: i for i, k in enumerate(sel)}
+        items = [x for x in items if f"{x['no']}{x['who']}" in order]
+        seen = {}
+        for x in items: seen[f"{x['no']}{x['who']}"] = x
+        items = [seen[k] for k in sel if k in seen]
+    else:
+        items.sort(key=lambda x: (x['no'], 0 if x['who'] == '서원' else 1))
     build(items, out, cover)
     print(out, len(items))
